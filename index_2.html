@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Anchor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1c2530; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+if (!window.__anchorAppBooted) {
+window.__anchorAppBooted = true;
+(function(){
+const { useState, useEffect, useCallback } = React;
+
+// ---- Supabase project (anon/publishable key — safe to embed client-side; access is enforced by Row Level Security) ----
+const SUPABASE_URL = 'https://yncjuhxfrfszuxaqinjb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_oX2zFlwgLWCoLUyun2lbPQ_5d4naopd';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---- minimal inline icon set (no external icon library needed) ----
+function makeIcon(paths) {
+  return function Icon({ size = 16, color = 'currentColor', strokeWidth = 2, style }) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+        strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={style}>
+        {paths}
+      </svg>
+    );
+  };
+}
+
+const AnchorIcon = makeIcon(<>
+  <circle cx="12" cy="5" r="3" />
+  <line x1="12" y1="8" x2="12" y2="21" />
+  <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+</>);
+const Moon = makeIcon(<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />);
+const Dumbbell = makeIcon(<>
+  <rect x="1.5" y="9" width="3" height="6" rx="1" />
+  <rect x="19.5" y="9" width="3" height="6" rx="1" />
+  <line x1="6.5" y1="12" x2="17.5" y2="12" />
+  <rect x="6.5" y="7" width="2.5" height="10" rx="1" />
+  <rect x="15" y="7" width="2.5" height="10" rx="1" />
+</>);
+const Sparkles = makeIcon(<path d="M12 3l1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9L12 3z" />);
+const Clock = makeIcon(<>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15.5 14" />
+</>);
+const ChevronDown = makeIcon(<polyline points="6 9 12 15 18 9" />);
+const ChevronUp = makeIcon(<polyline points="18 15 12 9 6 15" />);
+const ChevronLeft = makeIcon(<polyline points="15 18 9 12 15 6" />);
+const ChevronRight = makeIcon(<polyline points="9 18 15 12 9 6" />);
+const Calendar = makeIcon(<>
+  <rect x="3" y="4" width="18" height="17" rx="2" />
+  <line x1="16" y1="2" x2="16" y2="6" />
+  <line x1="8" y1="2" x2="8" y2="6" />
+  <line x1="3" y1="10" x2="21" y2="10" />
+</>);
+const Repeat = makeIcon(<>
+  <path d="M17 2l4 4-4 4" />
+  <path d="M3 12V10a4 4 0 0 1 4-4h14" />
+  <path d="M7 22l-4-4 4-4" />
+  <path d="M21 12v2a4 4 0 0 1-4 4H3" />
+</>);
+const Trash2 = makeIcon(<>
+  <polyline points="3 6 5 6 21 6" />
+  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+  <line x1="10" y1="11" x2="10" y2="17" />
+  <line x1="14" y1="11" x2="14" y2="17" />
+  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+</>);
+const AlertTriangle = makeIcon(<>
+  <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+  <line x1="12" y1="9" x2="12" y2="13" />
+  <line x1="12" y1="17" x2="12.01" y2="17" />
+</>);
+const Check = makeIcon(<polyline points="20 6 9 17 4 12" />);
+const X = makeIcon(<>
+  <line x1="18" y1="6" x2="6" y2="18" />
+  <line x1="6" y1="6" x2="18" y2="18" />
+</>);
+const Plus = makeIcon(<>
+  <line x1="12" y1="5" x2="12" y2="19" />
+  <line x1="5" y1="12" x2="19" y2="12" />
+</>);
+const Waves = makeIcon(<>
+  <path d="M2 6c1 1 2 1.5 3.5 1.5S8 6 9.5 6s2.5 1.5 4 1.5S16 6 17.5 6 20 7 22 8" />
+  <path d="M2 12c1 1 2 1.5 3.5 1.5S8 12 9.5 12s2.5 1.5 4 1.5S16 12 17.5 12 20 13 22 14" />
+  <path d="M2 18c1 1 2 1.5 3.5 1.5S8 18 9.5 18s2.5 1.5 4 1.5S16 18 17.5 18 20 19 22 20" />
+</>);
+
+// ---- auth screens ----
+function LoginScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!email || !password) return;
+    setBusy(true); setMsg(null);
+    try {
+      if (mode === 'signup') {
+        const { error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        setMsg({ type: 'ok', text: 'Account created. If email confirmation is on, check your inbox — otherwise you are signed in.' });
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (e) {
+      setMsg({ type: 'err', text: e.message || 'Something went wrong.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ background: '#1c2530', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", color: '#f4efe4', padding: 20 }}>
+      <div style={{ maxWidth: 340, width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24, justifyContent: 'center' }}>
+          <AnchorIcon size={22} color="#c8974f" />
+          <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, margin: 0 }}>Anchor</h1>
+        </div>
+        <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoCapitalize="off"
+          style={{ width: '100%', background: '#f4efe4', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 12px', fontSize: 14, marginBottom: 8 }} />
+        <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password"
+          onKeyDown={e => e.key === 'Enter' && submit()}
+          style={{ width: '100%', background: '#f4efe4', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 12px', fontSize: 14, marginBottom: 12 }} />
+        {msg && (
+          <div style={{ fontSize: 12, marginBottom: 12, color: msg.type === 'err' ? '#e0a596' : '#8fb3ac' }}>{msg.text}</div>
+        )}
+        <button onClick={submit} disabled={busy} style={{ width: '100%', background: '#c8974f', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 0', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginBottom: 10, opacity: busy ? 0.6 : 1 }}>
+          {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
+        </button>
+        <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setMsg(null); }} style={{ width: '100%', background: 'none', border: 'none', color: '#8fb3ac', fontSize: 12.5, cursor: 'pointer' }}>
+          {mode === 'signin' ? "No account yet? Create one" : 'Have an account? Sign in'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LoadingScreen() {
+  return <div style={{ background: '#1c2530', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8fb3ac', fontFamily: "'Inter', sans-serif", fontSize: 13 }}>Loading…</div>;
+}
+
+
+// ---- design tokens ----
+const C = {
+  ink: '#1c2530',
+  inkSoft: '#5a6472',
+  paper: '#f4efe4',
+  paperDim: '#e9e2d2',
+  gold: '#c8974f',
+  goldSoft: '#e3c68f',
+  teal: '#3f6f68',
+  tealSoft: '#8fb3ac',
+  coral: '#c1543f',
+  coralSoft: '#e0a596',
+};
+
+// local (not UTC) date key so day boundaries match the user's clock, not GMT
+const dayKey = (d) => `anchor-day:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const TEMPLATE_KEY = 'anchor-template';
+const RECURRING_KEY = 'anchor-recurring';
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const defaultAnchors = () => ([
+  { id: 'sleep', kind: 'anchor', title: 'Sleep', start: '23:00', end: '06:30', icon: 'moon' },
+  { id: 'workout', kind: 'anchor', title: 'Workout', start: '07:00', end: '08:00', icon: 'dumbbell' },
+  { id: 'rest', kind: 'anchor', title: 'Rest', start: '20:00', end: '20:45', icon: 'sparkles' },
+]);
+
+const iconFor = (name, size = 16) => {
+  const props = { size, strokeWidth: 2 };
+  if (name === 'moon') return <Moon {...props} />;
+  if (name === 'dumbbell') return <Dumbbell {...props} />;
+  if (name === 'sparkles') return <Sparkles {...props} />;
+  return <Clock {...props} />;
+};
+
+const timeToMin = (t) => {
+  if (!t) return 0;
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const fmtTime = (t) => {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+};
+
+const fmtDuration = (mins) => {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return `${m}m`;
+};
+
+// scheduler grid spans 5:00 AM to 1:00 AM (20 hours), so late nights still render
+const RANGE_START_MIN = 5 * 60;
+const RANGE_LEN_MIN = 20 * 60;
+const PX_PER_MIN = 0.9;
+
+const minToTime = (m) => {
+  const wrapped = ((m % 1440) + 1440) % 1440;
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
+};
+
+const toRangeMin = (t) => {
+  let m = timeToMin(t) - RANGE_START_MIN;
+  if (m < 0) m += 1440;
+  return m;
+};
+
+const fromRangeMin = (n) => minToTime(n + RANGE_START_MIN);
+
+const anchorDurationMin = (a) => {
+  let s = timeToMin(a.start), e = timeToMin(a.end);
+  if (e <= s) e += 1440;
+  return e - s;
+};
+
+const matchesRecurrence = (r, date) => {
+  if (r.type === 'daily') return true;
+  if (r.type === 'weekly') return (r.weekdays || []).includes(date.getDay());
+  if (r.type === 'monthly') return date.getDate() === Number(r.dayOfMonth);
+  return false;
+};
+
+function useStorage(userId) {
+  const [err, setErr] = useState(null);
+
+  const get = useCallback(async (key) => {
+    try {
+      if (key.startsWith("anchor-day:")) {
+        const date = key.slice("anchor-day:".length);
+        const { data, error } = await supabase.from("anchor_days").select("data").eq("user_id", userId).eq("date", date).maybeSingle();
+        if (error) throw error;
+        return data ? data.data : null;
+      }
+      const table = key === "anchor-template" ? "anchor_template" : "anchor_recurring";
+      const { data, error } = await supabase.from(table).select("data").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      return data ? data.data : null;
+    } catch (e) {
+      setErr("Could not load your data — check your connection.");
+      return null;
+    }
+  }, [userId]);
+
+  const set = useCallback(async (key, value) => {
+    try {
+      if (key.startsWith("anchor-day:")) {
+        const date = key.slice("anchor-day:".length);
+        const { error } = await supabase.from("anchor_days").upsert({ user_id: userId, date, data: value, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        return;
+      }
+      const table = key === "anchor-template" ? "anchor_template" : "anchor_recurring";
+      const { error } = await supabase.from(table).upsert({ user_id: userId, data: value, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    } catch (e) {
+      setErr("Could not save — check your connection and try again.");
+    }
+  }, [userId]);
+
+  return { get, set, err };
+}
+
+function AnchorApp({ userId, onSignOut }) {
+  const { get, set, err } = useStorage(userId);
+  const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
+  const [viewMode, setViewMode] = useState('day'); // 'day' | 'month'
+  const [monthCursor, setMonthCursor] = useState(startOfDay(new Date()));
+  const [monthCounts, setMonthCounts] = useState({});
+  const [loaded, setLoaded] = useState(false);
+  const [anchors, setAnchors] = useState(defaultAnchors());
+  const [tasks, setTasks] = useState([]); // {id, title, start, duration(min), tier, done}
+  const [backlog, setBacklog] = useState([]);
+  const [topThree, setTopThree] = useState(['', '', '']);
+  const [fatigue, setFatigue] = useState(null);
+  const [recurring, setRecurring] = useState([]);
+  const [editingAnchors, setEditingAnchors] = useState(false);
+  const [addingTask, setAddingTask] = useState(false);
+  const [newTask, setNewTask] = useState({ title: '', start: '', duration: 30, tier: 'flexible' });
+  const [showGrid, setShowGrid] = useState(true);
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageText, setTriageText] = useState('');
+  const [addingRecurring, setAddingRecurring] = useState(false);
+  const [newRecurring, setNewRecurring] = useState({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1 });
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  // load a day whenever selectedDate changes
+  useEffect(() => {
+    let cancelled = false;
+    setLoaded(false);
+    (async () => {
+      const key = dayKey(selectedDate);
+      const [day, tmpl, rec] = await Promise.all([get(key), get(TEMPLATE_KEY), get(RECURRING_KEY)]);
+      if (cancelled) return;
+      const recList = rec || [];
+      setRecurring(recList);
+      if (day) {
+        setAnchors(day.anchors || defaultAnchors());
+        setTasks(day.tasks || []);
+        setBacklog(day.backlog || []);
+        setTopThree(day.topThree || ['', '', '']);
+        setFatigue(day.fatigue || null);
+      } else {
+        const baseAnchors = tmpl || defaultAnchors();
+        const seeded = recList.filter(r => matchesRecurrence(r, selectedDate)).map(r => ({
+          id: `rec-${r.id}-${key}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, done: false,
+        }));
+        setAnchors(baseAnchors);
+        setTasks(seeded);
+        setBacklog([]);
+        setTopThree(['', '', '']);
+        setFatigue(null);
+      }
+      setLoaded(true);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    set(dayKey(selectedDate), { anchors, tasks, backlog, topThree, fatigue });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchors, tasks, backlog, topThree, fatigue]);
+
+  // load month overview when in month view or when the visible month changes
+  useEffect(() => {
+    if (viewMode !== 'month') return;
+    let cancelled = false;
+    (async () => {
+      const year = monthCursor.getFullYear(), month = monthCursor.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const dates = Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1));
+      const keys = dates.map(dayKey);
+      const results = await Promise.all(keys.map(k => get(k)));
+      if (cancelled) return;
+      const counts = {};
+      results.forEach((day, i) => {
+        if (day) {
+          const t = day.tasks || [];
+          counts[keys[i]] = { total: t.length, done: t.filter(x => x.done).length, hasRecord: true };
+        } else {
+          const matching = recurring.filter(r => matchesRecurrence(r, dates[i]));
+          counts[keys[i]] = { total: matching.length, done: 0, hasRecord: false };
+        }
+      });
+      setMonthCounts(counts);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, monthCursor, recurring]);
+
+  const saveAnchorTemplate = (next) => set(TEMPLATE_KEY, next);
+
+  const currentMin = now.getHours() * 60 + now.getMinutes();
+  const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const isToday = startOfDay(now).getTime() === selectedDate.getTime();
+
+  const fatigued = fatigue === 'tired' || fatigue === 'exhausted';
+  const atRiskTasks = (fatigued && isToday)
+    ? tasks.filter(t => t.tier === 'flexible' && !t.done && timeToMin(t.start) >= currentMin)
+    : [];
+
+  const updateAnchor = (id, field, value) => {
+    const next = anchors.map(a => a.id === id ? { ...a, [field]: value } : a);
+    setAnchors(next);
+    saveAnchorTemplate(next);
+  };
+
+  const addTask = () => {
+    if (!newTask.title.trim() || !newTask.start) return;
+    const dur = Math.max(5, Number(newTask.duration) || 30);
+    const t = { id: `t-${Date.now()}`, title: newTask.title.trim(), start: newTask.start, duration: dur, tier: newTask.tier, done: false };
+    setTasks(prev => [...prev, t]);
+    setNewTask({ title: '', start: '', duration: 30, tier: 'flexible' });
+    setAddingTask(false);
+  };
+
+  const toggleDone = (id) => setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  const removeTask = (id) => setTasks(prev => prev.filter(t => t.id !== id));
+
+  const submitTriage = () => {
+    if (!triageText.trim()) return;
+    setBacklog(prev => [...prev, { id: `b-${Date.now()}`, title: triageText.trim(), addedAt: nowStr }]);
+    setTriageText('');
+    setTriageOpen(false);
+  };
+
+  const handleNow = (item) => {
+    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: item.title, start: nowStr, duration: 30, tier: 'flexible', done: false }]);
+    setBacklog(prev => prev.filter(b => b.id !== item.id));
+  };
+
+  const dropFromBacklog = (id) => setBacklog(prev => prev.filter(b => b.id !== id));
+  const dropTask = (id) => setTasks(prev => prev.filter(t => t.id !== id));
+
+  const addRecurring = () => {
+    if (!newRecurring.title.trim() || !newRecurring.time) return;
+    if (newRecurring.type === 'weekly' && newRecurring.weekdays.length === 0) return;
+    const r = { id: `r-${Date.now()}`, title: newRecurring.title.trim(), time: newRecurring.time, duration: Number(newRecurring.duration) || 30, tier: newRecurring.tier, type: newRecurring.type, weekdays: newRecurring.weekdays, dayOfMonth: Number(newRecurring.dayOfMonth) || 1 };
+    const next = [...recurring, r];
+    setRecurring(next);
+    set(RECURRING_KEY, next);
+    if (matchesRecurrence(r, selectedDate)) {
+      setTasks(prev => [...prev, { id: `rec-${r.id}-${dayKey(selectedDate)}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, done: false }]);
+    }
+    setNewRecurring({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1 });
+    setAddingRecurring(false);
+  };
+
+  const removeRecurring = (id) => {
+    const next = recurring.filter(r => r.id !== id);
+    setRecurring(next);
+    set(RECURRING_KEY, next);
+  };
+
+  const toggleWeekday = (d) => {
+    setNewRecurring(prev => ({
+      ...prev,
+      weekdays: prev.weekdays.includes(d) ? prev.weekdays.filter(x => x !== d) : [...prev.weekdays, d].sort(),
+    }));
+  };
+
+  // ---- open-slot suggestions: where can new tasks actually fit? ----
+  const busyIntervals = [
+    ...anchors.map(a => { const s = toRangeMin(a.start); return { start: s, end: s + anchorDurationMin(a) }; }),
+    ...tasks.filter(t => !t.done).map(t => { const s = toRangeMin(t.start); return { start: s, end: s + (t.duration || 30) }; }),
+  ].map(iv => ({ start: Math.max(0, iv.start), end: Math.min(RANGE_LEN_MIN, iv.end) }))
+    .filter(iv => iv.end > iv.start)
+    .sort((a, b) => a.start - b.start);
+
+  const mergedBusy = [];
+  for (const iv of busyIntervals) {
+    const last = mergedBusy[mergedBusy.length - 1];
+    if (last && iv.start <= last.end) last.end = Math.max(last.end, iv.end);
+    else mergedBusy.push({ ...iv });
+  }
+
+  const BUFFER = 10;
+  const rawGaps = [];
+  let cursor = 0;
+  for (const iv of mergedBusy) {
+    if (iv.start > cursor) rawGaps.push({ start: cursor, end: iv.start });
+    cursor = Math.max(cursor, iv.end);
+  }
+  if (cursor < RANGE_LEN_MIN) rawGaps.push({ start: cursor, end: RANGE_LEN_MIN });
+
+  const openSlots = rawGaps
+    .map(g => ({ start: g.start + BUFFER, end: g.end - BUFFER }))
+    .filter(g => g.end - g.start >= 20)
+    .map(g => ({ ...g, minutes: g.end - g.start, startLabel: fmtTime(fromRangeMin(g.start)), endLabel: fmtTime(fromRangeMin(g.end)) }));
+
+  const nowRangeMin = toRangeMin(nowStr);
+  const nextOpenSlots = isToday ? openSlots.filter(s => s.end > nowRangeMin) : openSlots;
+
+  const useSlot = (slot) => {
+    const dur = Math.min(60, slot.minutes);
+    setNewTask({ title: '', start: fromRangeMin(slot.start), duration: dur, tier: 'flexible' });
+    setAddingTask(true);
+  };
+
+  const dateLabel = selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+  // ---- month grid data ----
+  const monthLabel = monthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const firstOfMonth = new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1);
+  const daysInMonth = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0).getDate();
+  const leadingBlanks = firstOfMonth.getDay();
+  const monthCells = [
+    ...Array.from({ length: leadingBlanks }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(monthCursor.getFullYear(), monthCursor.getMonth(), i + 1)),
+  ];
+
+  return (
+    <div style={{ background: C.ink, minHeight: '100vh', fontFamily: "'Inter', -apple-system, sans-serif", color: C.paper }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+        .fr { font-family: 'Fraunces', serif; }
+        input[type="time"]::-webkit-calendar-picker-indicator, input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+      `}</style>
+
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '28px 16px 64px' }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <AnchorIcon size={22} color={C.gold} strokeWidth={2} />
+            <h1 className="fr" style={{ fontSize: 26, fontWeight: 600, margin: 0, letterSpacing: '-0.01em' }}>Anchor</h1>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={() => setViewMode(v => v === 'day' ? 'month' : 'day')} style={{
+              display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(244,239,228,0.08)', border: 'none',
+              borderRadius: 8, color: C.paper, fontSize: 11.5, fontWeight: 600, padding: '7px 10px', cursor: 'pointer',
+            }}>
+              <Calendar size={13} /> {viewMode === 'day' ? 'Month' : 'Day'}
+            </button>
+            <button onClick={onSignOut} style={{
+              background: 'none', border: '1px solid rgba(244,239,228,0.2)', borderRadius: 8, color: C.inkSoft,
+              fontSize: 11, padding: '7px 10px', cursor: 'pointer',
+            }}>Sign out</button>
+          </div>
+        </div>
+
+        {err && (
+          <div style={{ background: C.coral, color: C.paper, fontSize: 12, padding: '8px 12px', borderRadius: 8, marginTop: 12 }}>{err}</div>
+        )}
+
+        {viewMode === 'month' ? (
+          <>
+            {/* Month navigation */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '20px 0 14px' }}>
+              <button onClick={() => setMonthCursor(addMonths(monthCursor, -1))} style={{ background: 'none', border: 'none', color: C.paper, cursor: 'pointer', padding: 6 }}><ChevronLeft size={20} /></button>
+              <span className="fr" style={{ fontSize: 18, fontWeight: 600 }}>{monthLabel}</span>
+              <button onClick={() => setMonthCursor(addMonths(monthCursor, 1))} style={{ background: 'none', border: 'none', color: C.paper, cursor: 'pointer', padding: 6 }}><ChevronRight size={20} /></button>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
+              <button onClick={() => setMonthCursor(addMonths(monthCursor, -12))} style={{ background: 'rgba(244,239,228,0.08)', border: 'none', borderRadius: 6, color: C.inkSoft, fontSize: 11, padding: '4px 10px', cursor: 'pointer' }}>« Year</button>
+              <button onClick={() => { setMonthCursor(startOfDay(new Date())); }} style={{ background: 'rgba(244,239,228,0.08)', border: 'none', borderRadius: 6, color: C.inkSoft, fontSize: 11, padding: '4px 10px', cursor: 'pointer' }}>This month</button>
+              <button onClick={() => setMonthCursor(addMonths(monthCursor, 12))} style={{ background: 'rgba(244,239,228,0.08)', border: 'none', borderRadius: 6, color: C.inkSoft, fontSize: 11, padding: '4px 10px', cursor: 'pointer' }}>Year »</button>
+            </div>
+
+            {/* Weekday header */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 4 }}>
+              {WEEKDAY_LABELS.map(w => (
+                <div key={w} style={{ textAlign: 'center', fontSize: 10, color: C.inkSoft, fontWeight: 600 }}>{w}</div>
+              ))}
+            </div>
+
+            {/* Month grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 24 }}>
+              {monthCells.map((d, i) => {
+                if (!d) return <div key={`b-${i}`} />;
+                const key = dayKey(d);
+                const info = monthCounts[key];
+                const isSel = d.getTime() === selectedDate.getTime();
+                const isTodayCell = d.getTime() === startOfDay(new Date()).getTime();
+                return (
+                  <button
+                    key={key}
+                    onClick={() => { setSelectedDate(d); setViewMode('day'); }}
+                    style={{
+                      aspectRatio: '1', borderRadius: 8, border: isTodayCell ? `1px solid ${C.gold}` : '1px solid transparent',
+                      background: isSel ? C.gold : 'rgba(244,239,228,0.05)', color: isSel ? C.ink : C.paper,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', fontSize: 12.5, fontWeight: isTodayCell ? 700 : 500, position: 'relative', padding: 0,
+                    }}
+                  >
+                    {d.getDate()}
+                    {info && info.total > 0 && (
+                      <span style={{
+                        marginTop: 2, fontSize: 8, fontWeight: 700,
+                        color: isSel ? C.ink : (info.hasRecord ? C.tealSoft : C.goldSoft),
+                      }}>{info.total}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p style={{ fontSize: 11.5, color: C.inkSoft, lineHeight: 1.5 }}>
+              Numbers show planned items — teal for days you've already set up, gold for days projected from your recurring commitments. Tap any day to open it.
+            </p>
+          </>
+        ) : (
+        <>
+        {/* Day navigation */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 4 }}>
+          <button onClick={() => setSelectedDate(addDays(selectedDate, -1))} style={{ background: 'none', border: 'none', color: C.paper, cursor: 'pointer', padding: 4 }}><ChevronLeft size={18} /></button>
+          <div style={{ textAlign: 'center' }}>
+            <p style={{ color: C.paper, fontSize: 14, margin: 0, fontWeight: 600 }}>{dateLabel}</p>
+            {!isToday && (
+              <button onClick={() => setSelectedDate(startOfDay(new Date()))} style={{ background: 'none', border: 'none', color: C.gold, fontSize: 10.5, cursor: 'pointer', padding: 0, marginTop: 2 }}>Jump to today</button>
+            )}
+          </div>
+          <button onClick={() => setSelectedDate(addDays(selectedDate, 1))} style={{ background: 'none', border: 'none', color: C.paper, cursor: 'pointer', padding: 4 }}><ChevronRight size={18} /></button>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 22 }}>
+          <input type="date" value={dayKey(selectedDate).replace('anchor-day:', '')} onChange={(e) => {
+            if (!e.target.value) return;
+            const [y, m, d] = e.target.value.split('-').map(Number);
+            setSelectedDate(new Date(y, m - 1, d));
+          }} style={{ background: 'transparent', border: `1px solid rgba(244,239,228,0.2)`, borderRadius: 6, color: C.inkSoft, fontSize: 11, padding: '3px 6px', colorScheme: 'dark' }} />
+        </div>
+
+        {/* Fatigue check-in */}
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>How are you right now</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[
+              { k: 'energized', label: 'Energized' },
+              { k: 'ok', label: 'Steady' },
+              { k: 'tired', label: 'Tired' },
+              { k: 'exhausted', label: 'Exhausted' },
+            ].map(o => (
+              <button
+                key={o.k}
+                onClick={() => setFatigue(o.k)}
+                style={{
+                  flex: 1, padding: '9px 4px', borderRadius: 8, fontSize: 11.5, fontWeight: 600,
+                  border: `1px solid ${fatigue === o.k ? C.gold : 'rgba(244,239,228,0.15)'}`,
+                  background: fatigue === o.k ? C.gold : 'transparent',
+                  color: fatigue === o.k ? C.ink : C.paper,
+                  cursor: 'pointer', transition: 'all 0.15s',
+                }}
+              >{o.label}</button>
+            ))}
+          </div>
+        </div>
+
+        {/* Fatigue banner */}
+        {fatigued && atRiskTasks.length > 0 && (
+          <div style={{ background: 'rgba(193,84,63,0.15)', border: `1px solid ${C.coral}`, borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <AlertTriangle size={16} color={C.coral} style={{ marginTop: 2, flexShrink: 0 }} />
+              <div style={{ fontSize: 13, lineHeight: 1.4 }}>
+                <strong>Your anchors come first.</strong> {atRiskTasks.length} flexible {atRiskTasks.length === 1 ? 'item' : 'items'} could push into your rest or sleep — consider dropping or moving:
+                <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {atRiskTasks.map(t => (
+                    <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+                      <span>{fmtTime(t.start)} · {t.title}</span>
+                      <button onClick={() => dropTask(t.id)} style={{ background: 'none', border: 'none', color: C.coralSoft, fontSize: 11.5, cursor: 'pointer', fontWeight: 600 }}>Drop</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Protected 3 */}
+        <div style={{ marginBottom: 22 }}>
+          <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>Protected today (max 3)</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {topThree.map((v, i) => (
+              <input
+                key={i}
+                value={v}
+                onChange={(e) => {
+                  const next = [...topThree]; next[i] = e.target.value; setTopThree(next);
+                }}
+                placeholder={`Priority ${i + 1}`}
+                style={{
+                  background: C.paper, color: C.ink, border: 'none', borderRadius: 8,
+                  padding: '10px 12px', fontSize: 14, fontFamily: 'Inter', outline: 'none',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Anchors editor */}
+        <div style={{ marginBottom: 22 }}>
+          <button
+            onClick={() => setEditingAnchors(v => !v)}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', color: C.goldSoft, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, marginBottom: 8 }}
+          >
+            Your anchors {editingAnchors ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {editingAnchors && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {anchors.map(a => (
+                <div key={a.id} style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ color: C.gold }}>{iconFor(a.icon, 18)}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, flex: 1 }}>{a.title}</div>
+                  <input type="time" value={a.start} onChange={(e) => updateAnchor(a.id, 'start', e.target.value)}
+                    style={{ background: 'transparent', border: `1px solid rgba(244,239,228,0.2)`, borderRadius: 6, color: C.paper, fontSize: 12, padding: '4px 6px', colorScheme: 'dark' }} />
+                  <span style={{ color: C.inkSoft, fontSize: 11 }}>to</span>
+                  <input type="time" value={a.end} onChange={(e) => updateAnchor(a.id, 'end', e.target.value)}
+                    style={{ background: 'transparent', border: `1px solid rgba(244,239,228,0.2)`, borderRadius: 6, color: C.paper, fontSize: 12, padding: '4px 6px', colorScheme: 'dark' }} />
+                </div>
+              ))}
+              <p style={{ fontSize: 10.5, color: C.inkSoft, margin: '2px 0 0' }}>Changes here apply to every future day.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Recurring commitments */}
+        <div style={{ marginBottom: 22 }}>
+          <button
+            onClick={() => setAddingRecurring(v => !v)}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', color: C.goldSoft, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, marginBottom: 8, width: '100%', justifyContent: 'space-between' }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Repeat size={13} /> Recurring commitments</span>
+            {addingRecurring ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+
+          {recurring.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: addingRecurring ? 10 : 0 }}>
+              {recurring.map(r => (
+                <div key={r.id} style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ flex: 1, fontSize: 12.5 }}>
+                    {r.title}
+                    <span style={{ color: C.inkSoft, fontSize: 10.5, marginLeft: 6 }}>
+                      {fmtTime(r.time)} · {r.type === 'daily' ? 'daily' : r.type === 'weekly' ? r.weekdays.map(w => WEEKDAY_LABELS[w]).join('/') : `day ${r.dayOfMonth} monthly`}
+                    </span>
+                  </div>
+                  <button onClick={() => removeRecurring(r.id)} style={{ background: 'none', border: 'none', color: C.inkSoft, cursor: 'pointer' }}><Trash2 size={13} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {addingRecurring && (
+            <div style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input value={newRecurring.title} onChange={e => setNewRecurring({ ...newRecurring, title: e.target.value })} placeholder="e.g. BIR deadline check, client retainer call"
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input type="time" value={newRecurring.time} onChange={e => setNewRecurring({ ...newRecurring, time: e.target.value })}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13, flex: 1 }} />
+                <select value={newRecurring.duration} onChange={e => setNewRecurring({ ...newRecurring, duration: Number(e.target.value) })}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13, flex: 1 }}>
+                  {[15, 30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{fmtDuration(m)}</option>)}
+                </select>
+              </div>
+              <select value={newRecurring.type} onChange={e => setNewRecurring({ ...newRecurring, type: e.target.value })}
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}>
+                <option value="daily">Every day</option>
+                <option value="weekly">Specific weekdays</option>
+                <option value="monthly">Specific day of month</option>
+              </select>
+              {newRecurring.type === 'weekly' && (
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {WEEKDAY_LABELS.map((w, i) => (
+                    <button key={i} onClick={() => toggleWeekday(i)} style={{
+                      flex: 1, padding: '6px 0', borderRadius: 6, fontSize: 10.5, fontWeight: 600, cursor: 'pointer',
+                      border: `1px solid ${newRecurring.weekdays.includes(i) ? C.gold : 'rgba(244,239,228,0.2)'}`,
+                      background: newRecurring.weekdays.includes(i) ? C.gold : 'transparent',
+                      color: newRecurring.weekdays.includes(i) ? C.ink : C.paper,
+                    }}>{w[0]}</button>
+                  ))}
+                </div>
+              )}
+              {newRecurring.type === 'monthly' && (
+                <input type="number" min="1" max="31" value={newRecurring.dayOfMonth} onChange={e => setNewRecurring({ ...newRecurring, dayOfMonth: e.target.value })}
+                  placeholder="Day of month (1-31)"
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }} />
+              )}
+              <select value={newRecurring.tier} onChange={e => setNewRecurring({ ...newRecurring, tier: e.target.value })}
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}>
+                <option value="flexible">Flexible</option>
+                <option value="protected">Protected</option>
+              </select>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={addRecurring} style={{ flex: 1, background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Save</button>
+                <button onClick={() => setAddingRecurring(false)} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.25)`, borderRadius: 6, padding: '8px 0', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Scheduler grid */}
+        <div style={{ marginBottom: 16 }}>
+          <button onClick={() => setShowGrid(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', color: C.inkSoft, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, marginBottom: 10, width: '100%', justifyContent: 'space-between' }}>
+            <span>Schedule for this day</span>
+            {showGrid ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {showGrid && (
+            <div style={{ position: 'relative', height: 460, overflowY: 'auto', border: '1px solid rgba(244,239,228,0.1)', borderRadius: 10, background: 'rgba(244,239,228,0.03)' }}>
+              <div style={{ position: 'relative', height: RANGE_LEN_MIN * PX_PER_MIN + 20 }}>
+                {Array.from({ length: 21 }, (_, i) => i).map(i => {
+                  const mins = i * 60;
+                  const hourLabel = fmtTime(fromRangeMin(mins)).replace(':00', '');
+                  return (
+                    <div key={i} style={{ position: 'absolute', top: mins * PX_PER_MIN, left: 0, right: 0, borderTop: '1px solid rgba(244,239,228,0.08)' }}>
+                      <span style={{ position: 'absolute', left: 6, top: 2, fontSize: 9.5, color: C.inkSoft }}>{hourLabel}</span>
+                    </div>
+                  );
+                })}
+                {isToday && nowRangeMin >= 0 && nowRangeMin <= RANGE_LEN_MIN && (
+                  <div style={{ position: 'absolute', top: nowRangeMin * PX_PER_MIN, left: 44, right: 6, borderTop: `2px solid ${C.coral}`, zIndex: 3 }}>
+                    <span style={{ position: 'absolute', right: 0, top: -8, fontSize: 8.5, color: C.coral, fontWeight: 700 }}>NOW</span>
+                  </div>
+                )}
+                {[...anchors.map(a => ({ ...a, kind: 'anchor', duration: anchorDurationMin(a) })), ...tasks].map(b => {
+                  const isAnchor = b.kind === 'anchor';
+                  const isProtected = b.tier === 'protected' || b.kind === 'protected';
+                  const top = toRangeMin(b.start) * PX_PER_MIN;
+                  const height = Math.max(18, (b.duration || 30) * PX_PER_MIN);
+                  const bg = isAnchor ? 'rgba(200,151,79,0.22)' : isProtected ? 'rgba(63,111,104,0.28)' : 'rgba(143,179,172,0.18)';
+                  const border = isAnchor ? C.gold : isProtected ? C.teal : C.tealSoft;
+                  return (
+                    <div key={b.id} style={{
+                      position: 'absolute', top, left: 44, right: 6, minHeight: height,
+                      background: bg, borderLeft: `3px solid ${border}`, borderRadius: 4,
+                      padding: '2px 8px', fontSize: 11.5, overflow: 'hidden', zIndex: 2,
+                      display: 'flex', alignItems: 'center', gap: 6,
+                    }}>
+                      {isAnchor && <span style={{ color: C.gold, flexShrink: 0 }}>{iconFor(b.icon, 12)}</span>}
+                      <span style={{ fontWeight: isAnchor ? 600 : 500, textDecoration: b.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.title}</span>
+                      {!isAnchor && height > 30 && (
+                        <span style={{ marginLeft: 'auto', display: 'flex', gap: 4, flexShrink: 0 }}>
+                          <button onClick={() => toggleDone(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: b.done ? C.teal : C.inkSoft, padding: 0 }}><Check size={12} /></button>
+                          <button onClick={() => removeTask(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><X size={12} /></button>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Open time suggestions */}
+        <div style={{ marginBottom: 22 }}>
+          <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>Where you have room</div>
+          {nextOpenSlots.length === 0 ? (
+            <div style={{ fontSize: 12.5, color: C.inkSoft }}>This day looks fully booked around your anchors.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {nextOpenSlots.slice(0, 4).map((s, i) => (
+                <button key={i} onClick={() => useSlot(s)} style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  background: 'rgba(143,179,172,0.1)', border: `1px solid rgba(143,179,172,0.35)`,
+                  borderRadius: 8, padding: '9px 12px', cursor: 'pointer', color: C.paper, textAlign: 'left',
+                }}>
+                  <span style={{ fontSize: 13 }}>{s.startLabel} – {s.endLabel}</span>
+                  <span style={{ fontSize: 11.5, color: C.tealSoft, fontWeight: 600 }}>{fmtDuration(s.minutes)} free · tap to fill</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Add task */}
+        <div style={{ marginBottom: 22 }}>
+          {!addingTask ? (
+            <button onClick={() => setAddingTask(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed rgba(244,239,228,0.3)`, borderRadius: 8, color: C.paper, fontSize: 13, padding: '10px 14px', width: '100%', justifyContent: 'center', cursor: 'pointer' }}>
+              <Plus size={15} /> Add a task or to-do
+            </button>
+          ) : (
+            <div style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input value={newTask.title} onChange={e => setNewTask({ ...newTask, title: e.target.value })} placeholder="Task name" autoFocus
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input type="time" value={newTask.start} onChange={e => setNewTask({ ...newTask, start: e.target.value })}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13, flex: 1.2, colorScheme: 'light' }} />
+                <select value={newTask.duration} onChange={e => setNewTask({ ...newTask, duration: Number(e.target.value) })}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13, flex: 1 }}>
+                  {[15, 30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{fmtDuration(m)}</option>)}
+                </select>
+                <select value={newTask.tier} onChange={e => setNewTask({ ...newTask, tier: e.target.value })}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13, flex: 1.1 }}>
+                  <option value="flexible">Flexible</option>
+                  <option value="protected">Protected</option>
+                </select>
+              </div>
+              {newTask.start && (() => {
+                const fits = openSlots.filter(s => s.minutes >= newTask.duration);
+                const fitsThisSlot = fits.some(s => toRangeMin(newTask.start) >= s.start - 1 && toRangeMin(newTask.start) + newTask.duration <= s.end + 1);
+                if (fitsThisSlot) return <div style={{ fontSize: 11, color: C.tealSoft }}>✓ Fits before your next anchor or task</div>;
+                return (
+                  <div style={{ fontSize: 11, color: C.coralSoft }}>
+                    ⚠ Overlaps something else on this day.
+                    {fits[0] && <> Try <button onClick={() => setNewTask({ ...newTask, start: fromRangeMin(fits[0].start) })} style={{ background: 'none', border: 'none', color: C.gold, fontWeight: 600, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>{fits[0].startLabel}</button> instead.</>}
+                  </div>
+                );
+              })()}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={addTask} style={{ flex: 1, background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add</button>
+                <button onClick={() => setAddingTask(false)} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.25)`, borderRadius: 6, padding: '8px 0', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Triage */}
+        {isToday && (
+          <div style={{ marginBottom: 22 }}>
+            <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>Something just came up</div>
+            {!triageOpen ? (
+              <button onClick={() => setTriageOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.coral, border: 'none', borderRadius: 8, color: C.paper, fontSize: 13, fontWeight: 600, padding: '10px 14px', width: '100%', justifyContent: 'center', cursor: 'pointer' }}>
+                <Waves size={15} /> Log an interruption
+              </button>
+            ) : (
+              <div style={{ background: 'rgba(193,84,63,0.1)', border: `1px solid ${C.coral}`, borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <input value={triageText} onChange={e => setTriageText(e.target.value)} placeholder="What came up?" autoFocus
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
+                <div style={{ fontSize: 11.5, color: C.paper, opacity: 0.8 }}>Does it truly need the next 2 hours, or can it wait for your next open block?</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={() => {
+                    if (!triageText.trim()) return;
+                    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: triageText.trim(), start: nowStr, duration: 30, tier: 'flexible', done: false }]);
+                    setTriageText(''); setTriageOpen(false);
+                  }} style={{ flex: 1, background: C.coral, color: C.paper, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>Handle now</button>
+                  <button onClick={submitTriage} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.3)`, borderRadius: 6, padding: '8px 0', fontSize: 12.5, cursor: 'pointer' }}>Push to backlog</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Backlog */}
+        {backlog.length > 0 && (
+          <div>
+            <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>Backlog</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {backlog.map(b => (
+                <div key={b.id} style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ flex: 1, fontSize: 13 }}>{b.title}<span style={{ color: C.inkSoft, fontSize: 10.5, marginLeft: 6 }}>logged {fmtTime(b.addedAt)}</span></div>
+                  <button onClick={() => handleNow(b)} style={{ background: 'none', border: 'none', color: C.teal, fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>Schedule</button>
+                  <button onClick={() => dropFromBacklog(b.id)} style={{ background: 'none', border: 'none', color: C.inkSoft, cursor: 'pointer' }}><X size={14} /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        </>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setChecking(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, sess) => {
+      setSession(sess);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  if (checking) return <LoadingScreen />;
+  if (!session) return <LoginScreen />;
+  return <AnchorApp key={session.user.id} userId={session.user.id} onSignOut={() => supabase.auth.signOut()} />;
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+})();
+}
+</script>
+</body>
+</html>
