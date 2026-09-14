@@ -16,19 +16,13 @@
 
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 
 <script type="text/babel" data-presets="react">
 if (!window.__anchorAppBooted) {
 window.__anchorAppBooted = true;
 (function(){
-const { useState, useEffect, useCallback } = React;
-
-// ---- Supabase project (anon/publishable key — safe to embed client-side; access is enforced by Row Level Security) ----
-const SUPABASE_URL = 'https://yncjuhxfrfszuxaqinjb.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluY2p1aHhmcmZzenV4YXFpbmpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4Nzg1MTIsImV4cCI6MjEwMjQ1NDUxMn0.2iG1_Cyn-nHjvpVvHzOJWalELc3ISjTb7pPMY3PqbTc';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const { useState, useEffect, useCallback, useRef } = React;
 
 // ---- minimal inline icon set (no external icon library needed) ----
 function makeIcon(paths) {
@@ -89,6 +83,17 @@ const AlertTriangle = makeIcon(<>
   <line x1="12" y1="17" x2="12.01" y2="17" />
 </>);
 const Check = makeIcon(<polyline points="20 6 9 17 4 12" />);
+const Pencil = makeIcon(<>
+  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+</>);
+const GripVertical = makeIcon(<>
+  <circle cx="9" cy="6" r="1" />
+  <circle cx="9" cy="12" r="1" />
+  <circle cx="9" cy="18" r="1" />
+  <circle cx="15" cy="6" r="1" />
+  <circle cx="15" cy="12" r="1" />
+  <circle cx="15" cy="18" r="1" />
+</>);
 const X = makeIcon(<>
   <line x1="18" y1="6" x2="6" y2="18" />
   <line x1="6" y1="6" x2="18" y2="18" />
@@ -102,63 +107,6 @@ const Waves = makeIcon(<>
   <path d="M2 12c1 1 2 1.5 3.5 1.5S8 12 9.5 12s2.5 1.5 4 1.5S16 12 17.5 12 20 13 22 14" />
   <path d="M2 18c1 1 2 1.5 3.5 1.5S8 18 9.5 18s2.5 1.5 4 1.5S16 18 17.5 18 20 19 22 20" />
 </>);
-
-// ---- auth screens ----
-function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
-  const [msg, setMsg] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    if (!email || !password) return;
-    setBusy(true); setMsg(null);
-    try {
-      if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-        setMsg({ type: 'ok', text: 'Account created. If email confirmation is on, check your inbox — otherwise you are signed in.' });
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      }
-    } catch (e) {
-      setMsg({ type: 'err', text: e.message || 'Something went wrong.' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div style={{ background: '#1c2530', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", color: '#f4efe4', padding: 20 }}>
-      <div style={{ maxWidth: 340, width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24, justifyContent: 'center' }}>
-          <AnchorIcon size={22} color="#c8974f" />
-          <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 600, margin: 0 }}>Anchor</h1>
-        </div>
-        <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoCapitalize="off"
-          style={{ width: '100%', background: '#f4efe4', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 12px', fontSize: 14, marginBottom: 8 }} />
-        <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password"
-          onKeyDown={e => e.key === 'Enter' && submit()}
-          style={{ width: '100%', background: '#f4efe4', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 12px', fontSize: 14, marginBottom: 12 }} />
-        {msg && (
-          <div style={{ fontSize: 12, marginBottom: 12, color: msg.type === 'err' ? '#e0a596' : '#8fb3ac' }}>{msg.text}</div>
-        )}
-        <button onClick={submit} disabled={busy} style={{ width: '100%', background: '#c8974f', color: '#1c2530', border: 'none', borderRadius: 8, padding: '11px 0', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginBottom: 10, opacity: busy ? 0.6 : 1 }}>
-          {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
-        </button>
-        <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setMsg(null); }} style={{ width: '100%', background: 'none', border: 'none', color: '#8fb3ac', fontSize: 12.5, cursor: 'pointer' }}>
-          {mode === 'signin' ? "No account yet? Create one" : 'Have an account? Sign in'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function LoadingScreen() {
-  return <div style={{ background: '#1c2530', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8fb3ac', fontFamily: "'Inter', sans-serif", fontSize: 13 }}>Loading…</div>;
-}
 
 
 // ---- design tokens ----
@@ -182,6 +130,21 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 const TEMPLATE_KEY = 'anchor-template';
 const RECURRING_KEY = 'anchor-recurring';
+const CATEGORIES_KEY = 'anchor-categories';
+
+const defaultCategories = () => ([
+  { id: 'personal', name: 'Personal', color: '#8fb3ac' },
+  { id: 'prayer', name: 'Prayer', color: '#c9a9dd' },
+  { id: 'avem', name: 'AVEM Group', color: '#c8974f' },
+  { id: 'setapart', name: 'SetApart', color: '#e0a596' },
+  { id: 'aiec', name: 'AIEC', color: '#7fa9c9' },
+  { id: 'bagoong', name: 'Bagoong', color: '#d99a5b' },
+  { id: 'airbnb', name: 'Airbnb', color: '#6fbf9b' },
+  { id: 'kwentee', name: 'Kwentee', color: '#c97fae' },
+  { id: 'digital', name: 'Digital Products', color: '#a3c957' },
+  { id: 'ashram', name: 'Ashram', color: '#9d8cc7' },
+]);
+const CATEGORY_SWATCHES = ['#8fb3ac', '#c9a9dd', '#c8974f', '#e0a596', '#7fa9c9', '#d99a5b', '#6fbf9b', '#c97fae', '#a3c957', '#9d8cc7', '#c1543f', '#5a6472'];
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -223,7 +186,8 @@ const fmtDuration = (mins) => {
 // scheduler grid spans 5:00 AM to 1:00 AM (20 hours), so late nights still render
 const RANGE_START_MIN = 5 * 60;
 const RANGE_LEN_MIN = 20 * 60;
-const PX_PER_MIN = 0.9;
+const PX_PER_MIN_HOUR = 0.9;
+const PX_PER_MIN_FINE = 2.6;
 
 const minToTime = (m) => {
   const wrapped = ((m % 1440) + 1440) % 1440;
@@ -251,48 +215,25 @@ const matchesRecurrence = (r, date) => {
   return false;
 };
 
-function useStorage(userId) {
+function useStorage() {
   const [err, setErr] = useState(null);
-
+  const PREFIX = "anchor::";
   const get = useCallback(async (key) => {
     try {
-      if (key.startsWith("anchor-day:")) {
-        const date = key.slice("anchor-day:".length);
-        const { data, error } = await supabase.from("anchor_days").select("data").eq("user_id", userId).eq("date", date).maybeSingle();
-        if (error) throw error;
-        return data ? data.data : null;
-      }
-      const table = key === "anchor-template" ? "anchor_template" : "anchor_recurring";
-      const { data, error } = await supabase.from(table).select("data").eq("user_id", userId).maybeSingle();
-      if (error) throw error;
-      return data ? data.data : null;
-    } catch (e) {
-      setErr("Could not load your data — check your connection.");
-      return null;
-    }
-  }, [userId]);
-
+      const raw = localStorage.getItem(PREFIX + key);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }, []);
   const set = useCallback(async (key, value) => {
     try {
-      if (key.startsWith("anchor-day:")) {
-        const date = key.slice("anchor-day:".length);
-        const { error } = await supabase.from("anchor_days").upsert({ user_id: userId, date, data: value, updated_at: new Date().toISOString() });
-        if (error) throw error;
-        return;
-      }
-      const table = key === "anchor-template" ? "anchor_template" : "anchor_recurring";
-      const { error } = await supabase.from(table).upsert({ user_id: userId, data: value, updated_at: new Date().toISOString() });
-      if (error) throw error;
-    } catch (e) {
-      setErr("Could not save — check your connection and try again.");
-    }
-  }, [userId]);
-
+      localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    } catch (e) { setErr("Could not save on this device/browser — check storage permissions or private-browsing mode."); }
+  }, []);
   return { get, set, err };
 }
 
-function AnchorApp({ userId, onSignOut }) {
-  const { get, set, err } = useStorage(userId);
+function AnchorApp() {
+  const { get, set, err } = useStorage();
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'month'
   const [monthCursor, setMonthCursor] = useState(startOfDay(new Date()));
@@ -304,14 +245,25 @@ function AnchorApp({ userId, onSignOut }) {
   const [topThree, setTopThree] = useState(['', '', '']);
   const [fatigue, setFatigue] = useState(null);
   const [recurring, setRecurring] = useState([]);
+  const [categories, setCategories] = useState(defaultCategories());
+  const [showCategories, setShowCategories] = useState(false);
+  const [newCategory, setNewCategory] = useState({ name: '', color: CATEGORY_SWATCHES[0] });
+  const [draggingId, setDraggingId] = useState(null);
+  const gridContentRef = useRef(null);
+  const [gridZoom, setGridZoom] = useState('hour'); // 'hour' | 'fine'
+  const [scheduleView, setScheduleView] = useState('grid'); // 'grid' | 'list'
+  const [sortMode, setSortMode] = useState('time'); // 'time' | 'custom'
+  const [editingTaskId, setEditingTaskId] = useState(null);
+  const [reorderIndex, setReorderIndex] = useState(null);
   const [editingAnchors, setEditingAnchors] = useState(false);
   const [addingTask, setAddingTask] = useState(false);
-  const [newTask, setNewTask] = useState({ title: '', start: '', duration: 30, tier: 'flexible' });
+  const [newTask, setNewTask] = useState({ title: '', start: '', duration: 30, tier: 'flexible', category: '' });
   const [showGrid, setShowGrid] = useState(true);
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageText, setTriageText] = useState('');
+  const [triageCategory, setTriageCategory] = useState('');
   const [addingRecurring, setAddingRecurring] = useState(false);
-  const [newRecurring, setNewRecurring] = useState({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1 });
+  const [newRecurring, setNewRecurring] = useState({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1, category: '' });
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -325,10 +277,11 @@ function AnchorApp({ userId, onSignOut }) {
     setLoaded(false);
     (async () => {
       const key = dayKey(selectedDate);
-      const [day, tmpl, rec] = await Promise.all([get(key), get(TEMPLATE_KEY), get(RECURRING_KEY)]);
+      const [day, tmpl, rec, cats] = await Promise.all([get(key), get(TEMPLATE_KEY), get(RECURRING_KEY), get(CATEGORIES_KEY)]);
       if (cancelled) return;
       const recList = rec || [];
       setRecurring(recList);
+      setCategories(cats && cats.length ? cats : defaultCategories());
       if (day) {
         setAnchors(day.anchors || defaultAnchors());
         setTasks(day.tasks || []);
@@ -338,7 +291,7 @@ function AnchorApp({ userId, onSignOut }) {
       } else {
         const baseAnchors = tmpl || defaultAnchors();
         const seeded = recList.filter(r => matchesRecurrence(r, selectedDate)).map(r => ({
-          id: `rec-${r.id}-${key}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, done: false,
+          id: `rec-${r.id}-${key}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, category: r.category || '', done: false,
         }));
         setAnchors(baseAnchors);
         setTasks(seeded);
@@ -396,6 +349,10 @@ function AnchorApp({ userId, onSignOut }) {
     ? tasks.filter(t => t.tier === 'flexible' && !t.done && timeToMin(t.start) >= currentMin)
     : [];
 
+  const categoryById = (id) => categories.find(c => c.id === id);
+  const pxPerMin = gridZoom === 'fine' ? PX_PER_MIN_FINE : PX_PER_MIN_HOUR;
+  const snapMinutes = gridZoom === 'fine' ? 5 : 15;
+
   const updateAnchor = (id, field, value) => {
     const next = anchors.map(a => a.id === id ? { ...a, [field]: value } : a);
     setAnchors(next);
@@ -405,10 +362,29 @@ function AnchorApp({ userId, onSignOut }) {
   const addTask = () => {
     if (!newTask.title.trim() || !newTask.start) return;
     const dur = Math.max(5, Number(newTask.duration) || 30);
-    const t = { id: `t-${Date.now()}`, title: newTask.title.trim(), start: newTask.start, duration: dur, tier: newTask.tier, done: false };
-    setTasks(prev => [...prev, t]);
-    setNewTask({ title: '', start: '', duration: 30, tier: 'flexible' });
+    if (editingTaskId) {
+      setTasks(prev => prev.map(t => t.id === editingTaskId
+        ? { ...t, title: newTask.title.trim(), start: newTask.start, duration: dur, tier: newTask.tier, category: newTask.category }
+        : t));
+      setEditingTaskId(null);
+    } else {
+      const t = { id: `t-${Date.now()}`, title: newTask.title.trim(), start: newTask.start, duration: dur, tier: newTask.tier, category: newTask.category, done: false };
+      setTasks(prev => [...prev, t]);
+    }
+    setNewTask({ title: '', start: '', duration: 30, tier: 'flexible', category: '' });
     setAddingTask(false);
+  };
+
+  const startEditTask = (t) => {
+    setNewTask({ title: t.title, start: t.start, duration: t.duration || 30, tier: t.tier || 'flexible', category: t.category || '' });
+    setEditingTaskId(t.id);
+    setAddingTask(true);
+  };
+
+  const cancelTaskForm = () => {
+    setAddingTask(false);
+    setEditingTaskId(null);
+    setNewTask({ title: '', start: '', duration: 30, tier: 'flexible', category: '' });
   };
 
   const toggleDone = (id) => setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
@@ -416,30 +392,75 @@ function AnchorApp({ userId, onSignOut }) {
 
   const submitTriage = () => {
     if (!triageText.trim()) return;
-    setBacklog(prev => [...prev, { id: `b-${Date.now()}`, title: triageText.trim(), addedAt: nowStr }]);
+    setBacklog(prev => [...prev, { id: `b-${Date.now()}`, title: triageText.trim(), category: triageCategory, addedAt: nowStr }]);
     setTriageText('');
+    setTriageCategory('');
     setTriageOpen(false);
   };
 
   const handleNow = (item) => {
-    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: item.title, start: nowStr, duration: 30, tier: 'flexible', done: false }]);
+    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: item.title, start: nowStr, duration: 30, tier: 'flexible', category: item.category || '', done: false }]);
     setBacklog(prev => prev.filter(b => b.id !== item.id));
   };
 
   const dropFromBacklog = (id) => setBacklog(prev => prev.filter(b => b.id !== id));
   const dropTask = (id) => setTasks(prev => prev.filter(t => t.id !== id));
 
+  const addCategory = () => {
+    if (!newCategory.name.trim()) return;
+    const cat = { id: `cat-${Date.now()}`, name: newCategory.name.trim(), color: newCategory.color };
+    const next = [...categories, cat];
+    setCategories(next);
+    set(CATEGORIES_KEY, next);
+    setNewCategory({ name: '', color: CATEGORY_SWATCHES[0] });
+  };
+
+  const removeCategory = (id) => {
+    const next = categories.filter(c => c.id !== id);
+    setCategories(next);
+    set(CATEGORIES_KEY, next);
+  };
+
+  // ---- drag a backlog item onto the grid to schedule it at that time ----
+  const scheduleAtMinutes = (item, rangeMin) => {
+    const snapped = Math.max(0, Math.min(RANGE_LEN_MIN - 5, Math.round(rangeMin / snapMinutes) * snapMinutes));
+    const start = fromRangeMin(snapped);
+    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: item.title, start, duration: 30, tier: 'flexible', category: item.category || '', done: false }]);
+    setBacklog(prev => prev.filter(b => b.id !== item.id));
+  };
+
+  const handleGridDrop = (e) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    const item = backlog.find(b => b.id === id);
+    if (!item || !gridContentRef.current) return;
+    const rect = gridContentRef.current.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    scheduleAtMinutes(item, y / pxPerMin);
+  };
+
+  // ---- manual reorder for List view's "Custom order" mode ----
+  const reorderTask = (fromIndex, toIndex) => {
+    setTasks(prev => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+
   const addRecurring = () => {
     if (!newRecurring.title.trim() || !newRecurring.time) return;
     if (newRecurring.type === 'weekly' && newRecurring.weekdays.length === 0) return;
-    const r = { id: `r-${Date.now()}`, title: newRecurring.title.trim(), time: newRecurring.time, duration: Number(newRecurring.duration) || 30, tier: newRecurring.tier, type: newRecurring.type, weekdays: newRecurring.weekdays, dayOfMonth: Number(newRecurring.dayOfMonth) || 1 };
+    const r = { id: `r-${Date.now()}`, title: newRecurring.title.trim(), time: newRecurring.time, duration: Number(newRecurring.duration) || 30, tier: newRecurring.tier, category: newRecurring.category, type: newRecurring.type, weekdays: newRecurring.weekdays, dayOfMonth: Number(newRecurring.dayOfMonth) || 1 };
     const next = [...recurring, r];
     setRecurring(next);
     set(RECURRING_KEY, next);
     if (matchesRecurrence(r, selectedDate)) {
-      setTasks(prev => [...prev, { id: `rec-${r.id}-${dayKey(selectedDate)}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, done: false }]);
+      setTasks(prev => [...prev, { id: `rec-${r.id}-${dayKey(selectedDate)}`, title: r.title, start: r.time, duration: r.duration, tier: r.tier, category: r.category || '', done: false }]);
     }
-    setNewRecurring({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1 });
+    setNewRecurring({ title: '', time: '', duration: 30, tier: 'flexible', type: 'weekly', weekdays: [], dayOfMonth: 1, category: '' });
     setAddingRecurring(false);
   };
 
@@ -459,7 +480,7 @@ function AnchorApp({ userId, onSignOut }) {
   // ---- open-slot suggestions: where can new tasks actually fit? ----
   const busyIntervals = [
     ...anchors.map(a => { const s = toRangeMin(a.start); return { start: s, end: s + anchorDurationMin(a) }; }),
-    ...tasks.filter(t => !t.done).map(t => { const s = toRangeMin(t.start); return { start: s, end: s + (t.duration || 30) }; }),
+    ...tasks.filter(t => !t.done && t.id !== editingTaskId).map(t => { const s = toRangeMin(t.start); return { start: s, end: s + (t.duration || 30) }; }),
   ].map(iv => ({ start: Math.max(0, iv.start), end: Math.min(RANGE_LEN_MIN, iv.end) }))
     .filter(iv => iv.end > iv.start)
     .sort((a, b) => a.start - b.start);
@@ -490,7 +511,8 @@ function AnchorApp({ userId, onSignOut }) {
 
   const useSlot = (slot) => {
     const dur = Math.min(60, slot.minutes);
-    setNewTask({ title: '', start: fromRangeMin(slot.start), duration: dur, tier: 'flexible' });
+    setEditingTaskId(null);
+    setNewTask({ title: '', start: fromRangeMin(slot.start), duration: dur, tier: 'flexible', category: '' });
     setAddingTask(true);
   };
 
@@ -522,18 +544,12 @@ function AnchorApp({ userId, onSignOut }) {
             <AnchorIcon size={22} color={C.gold} strokeWidth={2} />
             <h1 className="fr" style={{ fontSize: 26, fontWeight: 600, margin: 0, letterSpacing: '-0.01em' }}>Anchor</h1>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={() => setViewMode(v => v === 'day' ? 'month' : 'day')} style={{
-              display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(244,239,228,0.08)', border: 'none',
-              borderRadius: 8, color: C.paper, fontSize: 11.5, fontWeight: 600, padding: '7px 10px', cursor: 'pointer',
-            }}>
-              <Calendar size={13} /> {viewMode === 'day' ? 'Month' : 'Day'}
-            </button>
-            <button onClick={onSignOut} style={{
-              background: 'none', border: '1px solid rgba(244,239,228,0.2)', borderRadius: 8, color: C.inkSoft,
-              fontSize: 11, padding: '7px 10px', cursor: 'pointer',
-            }}>Sign out</button>
-          </div>
+          <button onClick={() => setViewMode(v => v === 'day' ? 'month' : 'day')} style={{
+            display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(244,239,228,0.08)', border: 'none',
+            borderRadius: 8, color: C.paper, fontSize: 11.5, fontWeight: 600, padding: '7px 10px', cursor: 'pointer',
+          }}>
+            <Calendar size={13} /> {viewMode === 'day' ? 'Month' : 'Day'}
+          </button>
         </div>
 
         {err && (
@@ -774,6 +790,11 @@ function AnchorApp({ userId, onSignOut }) {
                 <option value="flexible">Flexible</option>
                 <option value="protected">Protected</option>
               </select>
+              <select value={newRecurring.category} onChange={e => setNewRecurring({ ...newRecurring, category: e.target.value })}
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}>
+                <option value="">No venture</option>
+                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={addRecurring} style={{ flex: 1, background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Save</button>
                 <button onClick={() => setAddingRecurring(false)} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.25)`, borderRadius: 6, padding: '8px 0', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
@@ -782,56 +803,187 @@ function AnchorApp({ userId, onSignOut }) {
           )}
         </div>
 
-        {/* Scheduler grid */}
+        {/* Venture categories */}
+        <div style={{ marginBottom: 22 }}>
+          <button
+            onClick={() => setShowCategories(v => !v)}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', color: C.goldSoft, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, marginBottom: 8, width: '100%', justifyContent: 'space-between' }}
+          >
+            <span>Ventures</span>
+            {showCategories ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {showCategories && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {categories.map(c => (
+                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(244,239,228,0.06)', borderRadius: 20, padding: '4px 10px 4px 8px' }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: c.color, flexShrink: 0 }} />
+                    <span style={{ fontSize: 11.5 }}>{c.name}</span>
+                    <button onClick={() => removeCategory(c.id)} style={{ background: 'none', border: 'none', color: C.inkSoft, cursor: 'pointer', padding: 0, display: 'flex' }}><X size={11} /></button>
+                  </div>
+                ))}
+              </div>
+              <div style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <input value={newCategory.name} onChange={e => setNewCategory({ ...newCategory, name: e.target.value })} placeholder="New venture name"
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {CATEGORY_SWATCHES.map(sw => (
+                    <button key={sw} onClick={() => setNewCategory({ ...newCategory, color: sw })} style={{
+                      width: 22, height: 22, borderRadius: '50%', background: sw, cursor: 'pointer',
+                      border: newCategory.color === sw ? `2px solid ${C.paper}` : '2px solid transparent',
+                    }} />
+                  ))}
+                </div>
+                <button onClick={addCategory} style={{ background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add venture</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Scheduler */}
         <div style={{ marginBottom: 16 }}>
           <button onClick={() => setShowGrid(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', color: C.inkSoft, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, marginBottom: 10, width: '100%', justifyContent: 'space-between' }}>
             <span>Schedule for this day</span>
             {showGrid ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
+
           {showGrid && (
-            <div style={{ position: 'relative', height: 460, overflowY: 'auto', border: '1px solid rgba(244,239,228,0.1)', borderRadius: 10, background: 'rgba(244,239,228,0.03)' }}>
-              <div style={{ position: 'relative', height: RANGE_LEN_MIN * PX_PER_MIN + 20 }}>
-                {Array.from({ length: 21 }, (_, i) => i).map(i => {
-                  const mins = i * 60;
-                  const hourLabel = fmtTime(fromRangeMin(mins)).replace(':00', '');
-                  return (
-                    <div key={i} style={{ position: 'absolute', top: mins * PX_PER_MIN, left: 0, right: 0, borderTop: '1px solid rgba(244,239,228,0.08)' }}>
-                      <span style={{ position: 'absolute', left: 6, top: 2, fontSize: 9.5, color: C.inkSoft }}>{hourLabel}</span>
-                    </div>
-                  );
-                })}
-                {isToday && nowRangeMin >= 0 && nowRangeMin <= RANGE_LEN_MIN && (
-                  <div style={{ position: 'absolute', top: nowRangeMin * PX_PER_MIN, left: 44, right: 6, borderTop: `2px solid ${C.coral}`, zIndex: 3 }}>
-                    <span style={{ position: 'absolute', right: 0, top: -8, fontSize: 8.5, color: C.coral, fontWeight: 700 }}>NOW</span>
+            <>
+              <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: 2 }}>
+                  {['grid', 'list'].map(v => (
+                    <button key={v} onClick={() => setScheduleView(v)} style={{
+                      padding: '5px 12px', borderRadius: 6, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
+                      background: scheduleView === v ? C.gold : 'transparent', color: scheduleView === v ? C.ink : C.paper,
+                    }}>{v === 'grid' ? 'Grid' : 'List'}</button>
+                  ))}
+                </div>
+                {scheduleView === 'grid' ? (
+                  <div style={{ display: 'flex', background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: 2 }}>
+                    {['hour', 'fine'].map(z => (
+                      <button key={z} onClick={() => setGridZoom(z)} style={{
+                        padding: '5px 12px', borderRadius: 6, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
+                        background: gridZoom === z ? C.gold : 'transparent', color: gridZoom === z ? C.ink : C.paper,
+                      }}>{z === 'hour' ? 'By hour' : 'Every 5 min'}</button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: 2 }}>
+                    {['time', 'custom'].map(s => (
+                      <button key={s} onClick={() => setSortMode(s)} style={{
+                        padding: '5px 12px', borderRadius: 6, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
+                        background: sortMode === s ? C.gold : 'transparent', color: sortMode === s ? C.ink : C.paper,
+                      }}>{s === 'time' ? 'Sort: Time' : 'Sort: Custom'}</button>
+                    ))}
                   </div>
                 )}
-                {[...anchors.map(a => ({ ...a, kind: 'anchor', duration: anchorDurationMin(a) })), ...tasks].map(b => {
-                  const isAnchor = b.kind === 'anchor';
-                  const isProtected = b.tier === 'protected' || b.kind === 'protected';
-                  const top = toRangeMin(b.start) * PX_PER_MIN;
-                  const height = Math.max(18, (b.duration || 30) * PX_PER_MIN);
-                  const bg = isAnchor ? 'rgba(200,151,79,0.22)' : isProtected ? 'rgba(63,111,104,0.28)' : 'rgba(143,179,172,0.18)';
-                  const border = isAnchor ? C.gold : isProtected ? C.teal : C.tealSoft;
-                  return (
-                    <div key={b.id} style={{
-                      position: 'absolute', top, left: 44, right: 6, minHeight: height,
-                      background: bg, borderLeft: `3px solid ${border}`, borderRadius: 4,
-                      padding: '2px 8px', fontSize: 11.5, overflow: 'hidden', zIndex: 2,
-                      display: 'flex', alignItems: 'center', gap: 6,
-                    }}>
-                      {isAnchor && <span style={{ color: C.gold, flexShrink: 0 }}>{iconFor(b.icon, 12)}</span>}
-                      <span style={{ fontWeight: isAnchor ? 600 : 500, textDecoration: b.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.title}</span>
-                      {!isAnchor && height > 30 && (
-                        <span style={{ marginLeft: 'auto', display: 'flex', gap: 4, flexShrink: 0 }}>
-                          <button onClick={() => toggleDone(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: b.done ? C.teal : C.inkSoft, padding: 0 }}><Check size={12} /></button>
-                          <button onClick={() => removeTask(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><X size={12} /></button>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
               </div>
-            </div>
+
+              {scheduleView === 'grid' ? (
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={handleGridDrop}
+                  style={{ position: 'relative', height: 460, overflowY: 'auto', border: `1px solid ${draggingId ? C.gold : 'rgba(244,239,228,0.1)'}`, borderRadius: 10, background: 'rgba(244,239,228,0.03)', transition: 'border-color 0.15s' }}>
+                  <div ref={gridContentRef} style={{ position: 'relative', height: RANGE_LEN_MIN * pxPerMin + 20 }}>
+                    {Array.from({ length: 21 }, (_, i) => i).map(i => {
+                      const mins = i * 60;
+                      const hourLabel = fmtTime(fromRangeMin(mins)).replace(':00', '');
+                      return (
+                        <div key={i} style={{ position: 'absolute', top: mins * pxPerMin, left: 0, right: 0, borderTop: '1px solid rgba(244,239,228,0.15)' }}>
+                          <span style={{ position: 'absolute', left: 6, top: 2, fontSize: 9.5, color: C.inkSoft, fontWeight: 600 }}>{hourLabel}</span>
+                        </div>
+                      );
+                    })}
+                    {gridZoom === 'fine' && Array.from({ length: RANGE_LEN_MIN / 5 }, (_, i) => i).map(i => {
+                      const mins = i * 5;
+                      if (mins % 60 === 0) return null;
+                      const showLabel = mins % 15 === 0;
+                      return (
+                        <div key={`f-${i}`} style={{ position: 'absolute', top: mins * pxPerMin, left: 0, right: 0, borderTop: '1px solid rgba(244,239,228,0.05)' }}>
+                          {showLabel && <span style={{ position: 'absolute', left: 6, top: 1, fontSize: 8, color: C.inkSoft, opacity: 0.7 }}>:{String(mins % 60).padStart(2, '0')}</span>}
+                        </div>
+                      );
+                    })}
+                    {isToday && nowRangeMin >= 0 && nowRangeMin <= RANGE_LEN_MIN && (
+                      <div style={{ position: 'absolute', top: nowRangeMin * pxPerMin, left: 44, right: 6, borderTop: `2px solid ${C.coral}`, zIndex: 3 }}>
+                        <span style={{ position: 'absolute', right: 0, top: -8, fontSize: 8.5, color: C.coral, fontWeight: 700 }}>NOW</span>
+                      </div>
+                    )}
+                    {[...anchors.map(a => ({ ...a, kind: 'anchor', duration: anchorDurationMin(a) })), ...tasks].map(b => {
+                      const isAnchor = b.kind === 'anchor';
+                      const isProtected = b.tier === 'protected' || b.kind === 'protected';
+                      const top = toRangeMin(b.start) * pxPerMin;
+                      const height = Math.max(18, (b.duration || 30) * pxPerMin);
+                      const bg = isAnchor ? 'rgba(200,151,79,0.22)' : isProtected ? 'rgba(63,111,104,0.28)' : 'rgba(143,179,172,0.18)';
+                      const border = isAnchor ? C.gold : isProtected ? C.teal : C.tealSoft;
+                      const cat = !isAnchor && b.category ? categoryById(b.category) : null;
+                      return (
+                        <div key={b.id} style={{
+                          position: 'absolute', top, left: 44, right: 6, minHeight: height,
+                          background: bg, borderLeft: `3px solid ${border}`, borderRadius: 4,
+                          padding: '2px 8px', fontSize: 11.5, overflow: 'hidden', zIndex: 2,
+                          display: 'flex', alignItems: 'center', gap: 6,
+                        }}>
+                          {isAnchor && <span style={{ color: C.gold, flexShrink: 0 }}>{iconFor(b.icon, 12)}</span>}
+                          {cat && <span title={cat.name} style={{ width: 7, height: 7, borderRadius: '50%', background: cat.color, flexShrink: 0 }} />}
+                          <span style={{ fontWeight: isAnchor ? 600 : 500, textDecoration: b.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.title}</span>
+                          {!isAnchor && height > 30 && (
+                            <span style={{ marginLeft: 'auto', display: 'flex', gap: 4, flexShrink: 0 }}>
+                              <button onClick={() => startEditTask(b)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><Pencil size={11} /></button>
+                              <button onClick={() => toggleDone(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: b.done ? C.teal : C.inkSoft, padding: 0 }}><Check size={12} /></button>
+                              <button onClick={() => removeTask(b.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><X size={12} /></button>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ border: '1px solid rgba(244,239,228,0.1)', borderRadius: 10, background: 'rgba(244,239,228,0.03)', padding: 8 }}>
+                  {anchors.map(a => (
+                    <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 6px', borderBottom: '1px solid rgba(244,239,228,0.06)' }}>
+                      <span style={{ color: C.gold, flexShrink: 0 }}>{iconFor(a.icon, 13)}</span>
+                      <span style={{ fontSize: 11, color: C.inkSoft, width: 68, flexShrink: 0 }}>{fmtTime(a.start)}</span>
+                      <span style={{ fontSize: 12.5, fontWeight: 600, flex: 1 }}>{a.title}</span>
+                    </div>
+                  ))}
+                  {(sortMode === 'time' ? [...tasks].sort((x, y) => toRangeMin(x.start) - toRangeMin(y.start)) : tasks).map((t, i) => {
+                    const cat = t.category ? categoryById(t.category) : null;
+                    const canDrag = sortMode === 'custom';
+                    return (
+                      <div key={t.id}
+                        draggable={canDrag}
+                        onDragStart={() => canDrag && setReorderIndex(tasks.findIndex(x => x.id === t.id))}
+                        onDragOver={(e) => canDrag && e.preventDefault()}
+                        onDrop={() => {
+                          if (!canDrag || reorderIndex === null) return;
+                          const toIndex = tasks.findIndex(x => x.id === t.id);
+                          reorderTask(reorderIndex, toIndex);
+                          setReorderIndex(null);
+                        }}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 6px',
+                          borderBottom: '1px solid rgba(244,239,228,0.06)', opacity: t.done ? 0.5 : 1,
+                          background: reorderIndex === i ? 'rgba(200,151,79,0.1)' : 'transparent',
+                        }}>
+                        {canDrag && <span style={{ color: C.inkSoft, flexShrink: 0, cursor: 'grab' }}><GripVertical size={13} /></span>}
+                        {cat && <span title={cat.name} style={{ width: 7, height: 7, borderRadius: '50%', background: cat.color, flexShrink: 0 }} />}
+                        <span style={{ fontSize: 11, color: C.inkSoft, width: 68, flexShrink: 0 }}>{fmtTime(t.start)}</span>
+                        <span style={{ fontSize: 12.5, flex: 1, textDecoration: t.done ? 'line-through' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+                        <span style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                          <button onClick={() => startEditTask(t)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><Pencil size={12} /></button>
+                          <button onClick={() => toggleDone(t.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.done ? C.teal : C.inkSoft, padding: 0 }}><Check size={13} /></button>
+                          <button onClick={() => removeTask(t.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.inkSoft, padding: 0 }}><X size={13} /></button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {tasks.length === 0 && <div style={{ fontSize: 12, color: C.inkSoft, padding: '10px 6px' }}>No tasks yet today.</div>}
+                </div>
+              )}
+              {draggingId && <p style={{ fontSize: 10.5, color: C.goldSoft, marginTop: 6 }}>Drop anywhere on the schedule — it'll snap to the nearest {snapMinutes} minutes.</p>}
+            </>
           )}
         </div>
 
@@ -856,14 +1008,15 @@ function AnchorApp({ userId, onSignOut }) {
           )}
         </div>
 
-        {/* Add task */}
+        {/* Add / edit task */}
         <div style={{ marginBottom: 22 }}>
           {!addingTask ? (
-            <button onClick={() => setAddingTask(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed rgba(244,239,228,0.3)`, borderRadius: 8, color: C.paper, fontSize: 13, padding: '10px 14px', width: '100%', justifyContent: 'center', cursor: 'pointer' }}>
+            <button onClick={() => { setEditingTaskId(null); setAddingTask(true); }} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed rgba(244,239,228,0.3)`, borderRadius: 8, color: C.paper, fontSize: 13, padding: '10px 14px', width: '100%', justifyContent: 'center', cursor: 'pointer' }}>
               <Plus size={15} /> Add a task or to-do
             </button>
           ) : (
             <div style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: C.goldSoft, fontWeight: 600 }}>{editingTaskId ? 'Edit task' : 'New task'}</div>
               <input value={newTask.title} onChange={e => setNewTask({ ...newTask, title: e.target.value })} placeholder="Task name" autoFocus
                 style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
               <div style={{ display: 'flex', gap: 8 }}>
@@ -879,6 +1032,11 @@ function AnchorApp({ userId, onSignOut }) {
                   <option value="protected">Protected</option>
                 </select>
               </div>
+              <select value={newTask.category} onChange={e => setNewTask({ ...newTask, category: e.target.value })}
+                style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}>
+                <option value="">No venture</option>
+                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
               {newTask.start && (() => {
                 const fits = openSlots.filter(s => s.minutes >= newTask.duration);
                 const fitsThisSlot = fits.some(s => toRangeMin(newTask.start) >= s.start - 1 && toRangeMin(newTask.start) + newTask.duration <= s.end + 1);
@@ -891,8 +1049,8 @@ function AnchorApp({ userId, onSignOut }) {
                 );
               })()}
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={addTask} style={{ flex: 1, background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add</button>
-                <button onClick={() => setAddingTask(false)} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.25)`, borderRadius: 6, padding: '8px 0', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+                <button onClick={addTask} style={{ flex: 1, background: C.gold, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{editingTaskId ? 'Save changes' : 'Add'}</button>
+                <button onClick={cancelTaskForm} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.25)`, borderRadius: 6, padding: '8px 0', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
               </div>
             </div>
           )}
@@ -910,12 +1068,17 @@ function AnchorApp({ userId, onSignOut }) {
               <div style={{ background: 'rgba(193,84,63,0.1)', border: `1px solid ${C.coral}`, borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <input value={triageText} onChange={e => setTriageText(e.target.value)} placeholder="What came up?" autoFocus
                   style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13.5 }} />
+                <select value={triageCategory} onChange={e => setTriageCategory(e.target.value)}
+                  style={{ background: C.paper, color: C.ink, border: 'none', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}>
+                  <option value="">No venture</option>
+                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
                 <div style={{ fontSize: 11.5, color: C.paper, opacity: 0.8 }}>Does it truly need the next 2 hours, or can it wait for your next open block?</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={() => {
                     if (!triageText.trim()) return;
-                    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: triageText.trim(), start: nowStr, duration: 30, tier: 'flexible', done: false }]);
-                    setTriageText(''); setTriageOpen(false);
+                    setTasks(prev => [...prev, { id: `t-${Date.now()}`, title: triageText.trim(), start: nowStr, duration: 30, tier: 'flexible', category: triageCategory, done: false }]);
+                    setTriageText(''); setTriageCategory(''); setTriageOpen(false);
                   }} style={{ flex: 1, background: C.coral, color: C.paper, border: 'none', borderRadius: 6, padding: '8px 0', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>Handle now</button>
                   <button onClick={submitTriage} style={{ flex: 1, background: 'transparent', color: C.paper, border: `1px solid rgba(244,239,228,0.3)`, borderRadius: 6, padding: '8px 0', fontSize: 12.5, cursor: 'pointer' }}>Push to backlog</button>
                 </div>
@@ -924,18 +1087,34 @@ function AnchorApp({ userId, onSignOut }) {
           </div>
         )}
 
-        {/* Backlog */}
+        {/* Backlog / tray — drag any chip onto the schedule above to place it */}
         {backlog.length > 0 && (
           <div>
-            <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 8 }}>Backlog</div>
+            <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.inkSoft, marginBottom: 4 }}>Unscheduled</div>
+            <p style={{ fontSize: 10.5, color: C.inkSoft, margin: '0 0 8px' }}>Drag onto the schedule above to place it at that time.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {backlog.map(b => (
-                <div key={b.id} style={{ background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ flex: 1, fontSize: 13 }}>{b.title}<span style={{ color: C.inkSoft, fontSize: 10.5, marginLeft: 6 }}>logged {fmtTime(b.addedAt)}</span></div>
-                  <button onClick={() => handleNow(b)} style={{ background: 'none', border: 'none', color: C.teal, fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>Schedule</button>
-                  <button onClick={() => dropFromBacklog(b.id)} style={{ background: 'none', border: 'none', color: C.inkSoft, cursor: 'pointer' }}><X size={14} /></button>
-                </div>
-              ))}
+              {backlog.map(b => {
+                const cat = b.category ? categoryById(b.category) : null;
+                return (
+                  <div key={b.id}
+                    draggable
+                    onDragStart={(e) => { setDraggingId(b.id); e.dataTransfer.setData('text/plain', b.id); e.dataTransfer.effectAllowed = 'move'; }}
+                    onDragEnd={() => setDraggingId(null)}
+                    style={{
+                      background: 'rgba(244,239,228,0.06)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8,
+                      borderLeft: `3px solid ${cat ? cat.color : 'rgba(244,239,228,0.2)'}`, cursor: 'grab',
+                      opacity: draggingId === b.id ? 0.4 : 1,
+                    }}>
+                    <div style={{ flex: 1, fontSize: 13 }}>
+                      {b.title}
+                      {cat && <span style={{ color: cat.color, fontSize: 10.5, marginLeft: 6, fontWeight: 600 }}>{cat.name}</span>}
+                      <span style={{ color: C.inkSoft, fontSize: 10.5, marginLeft: 6 }}>logged {fmtTime(b.addedAt)}</span>
+                    </div>
+                    <button onClick={() => handleNow(b)} style={{ background: 'none', border: 'none', color: C.teal, fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>Now</button>
+                    <button onClick={() => dropFromBacklog(b.id)} style={{ background: 'none', border: 'none', color: C.inkSoft, cursor: 'pointer' }}><X size={14} /></button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -947,28 +1126,8 @@ function AnchorApp({ userId, onSignOut }) {
   );
 }
 
-function App() {
-  const [session, setSession] = useState(null);
-  const [checking, setChecking] = useState(true);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setChecking(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, sess) => {
-      setSession(sess);
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  if (checking) return <LoadingScreen />;
-  if (!session) return <LoginScreen />;
-  return <AnchorApp key={session.user.id} userId={session.user.id} onSignOut={() => supabase.auth.signOut()} />;
-}
-
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<App />);
+root.render(<AnchorApp />);
 
 })();
 }
